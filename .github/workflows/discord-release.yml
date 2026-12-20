@@ -1,0 +1,47 @@
+name: Discord release message
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch: {}   # manual test: posts the latest release again
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send message as NeverVoid
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$WEBHOOK" ]; then echo "Secret DISCORD_WEBHOOK_URL is missing"; exit 1; fi
+          if [ "${{ github.event_name }}" = "release" ]; then
+            cp "$GITHUB_EVENT_PATH" event.json
+            jq '.release' event.json > rel.json
+          else
+            gh api "repos/$REPO/releases/latest" > rel.json
+          fi
+          LOGO="https://raw.githubusercontent.com/$REPO/main/assets/nevervoid_logo.png"
+          jq -n --slurpfile r rel.json --arg logo "$LOGO" '
+            $r[0] as $rel
+            | ($rel.tag_name | ltrimstr("v")) as $ver
+            | ([$rel.assets[]? | select(.name | endswith(".exe")) | .browser_download_url][0] // $rel.html_url) as $dl
+            | {
+                username: "NeverVoid",
+                avatar_url: $logo,
+                embeds: [{
+                  title: ("NeverVoid " + $ver + " is out"),
+                  url: $rel.html_url,
+                  color: 6056959,
+                  thumbnail: { url: $logo },
+                  description: ((($rel.body // "") | gsub("\r"; "") | .[0:3500])
+                                + "\n\n[Download](" + $dl + ")  ·  Auto update installs it by itself"),
+                  footer: { text: "NeverVoid by DeathCat" },
+                  timestamp: $rel.published_at
+                }]
+              }' > payload.json
+          curl -sS -f -H "Content-Type: application/json" -d @payload.json "$WEBHOOK"
