@@ -17,11 +17,12 @@ jobs:
           WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}   # empty on a manual run
         run: |
           if [ -z "$WEBHOOK" ]; then echo "Secret DISCORD_WEBHOOK_URL is missing"; exit 1; fi
-          if [ "${{ github.event_name }}" = "release" ]; then
-            cp "$GITHUB_EVENT_PATH" event.json
-            jq '.release' event.json > rel.json
+          # Always read the release fresh, so the exe is in the list of files
+          if [ -n "$TAG" ]; then
+            gh api "repos/$REPO/releases/tags/$TAG" > rel.json
           else
             gh api "repos/$REPO/releases/latest" > rel.json
           fi
@@ -38,8 +39,9 @@ jobs:
                   url: $rel.html_url,
                   color: 6056959,
                   thumbnail: { url: $logo },
-                  description: ((($rel.body // "") | gsub("\r"; "") | .[0:3500])
-                                + "\n\n[Download](" + $dl + ")  ·  Auto update installs it by itself"),
+                  description: ((($rel.body // "") | gsub("\r"; "") | sub("\\s+$"; "") | .[0:3300]
+                                  | gsub("(?m)^- (?<area>[^:\n*]{1,40}): "; "- **\(.area):** "))
+                                + "\n\n[Download](" + $dl + ")  ·  or use the auto update in NeverVoid"),
                   footer: { text: "NeverVoid by DeathCat" },
                   timestamp: $rel.published_at
                 }]
