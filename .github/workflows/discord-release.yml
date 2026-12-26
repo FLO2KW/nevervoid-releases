@@ -40,7 +40,8 @@ jobs:
                   color: 6056959,
                   thumbnail: { url: $logo },
                   description: ((($rel.body // "") | gsub("\r"; "") | sub("\\s+$"; "") | .[0:3300]
-                                  | gsub("(?m)^- (?<area>[^:\n*]{1,40}): "; "- **\(.area):** "))
+                                  | gsub("(?m)^- (?<area>[^:\n*]{1,40}): "; "- **\(.area):** ")
+                                  | if . == "" then . else "### New features in this version:\n" + . end)
                                 + "\n\n[Download](" + $dl + ")  ·  or use the auto update in NeverVoid"),
                   footer: { text: "NeverVoid by DeathCat" },
                   timestamp: $rel.published_at
