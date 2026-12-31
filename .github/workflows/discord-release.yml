@@ -1,4 +1,4 @@
-name: Discord release message
+name: Discord release message # for a custom discord release notififaction 
 
 on:
   release:
