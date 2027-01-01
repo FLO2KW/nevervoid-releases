@@ -16,7 +16,7 @@ No installation needed: download the exe, start it, done. Python or anything els
 
 ## Download
 
-Get the newest version from [Releases](https://github.com/FLO2KW/nevervoid-releases/releases/latest) (NeverVoidV2.exe).
+Get the newest version from [Releases](https://github.com/FLO2KW/nevervoid-releases/releases/latest) (NeverVoidV3.exe).
 
 This repository only holds the finished builds. The app's **Auto update** option checks the latest
 release here and installs it. Your settings (config.json next to the exe) are kept.
